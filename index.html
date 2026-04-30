@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ElectroCharge — Coulomb Carrom</title>
+<meta name="description" content="Electrostatic physics carrom game using Coulomb's Law"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#04080f;color:#e0e8ff;font-family:'Share Tech Mono',monospace;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;padding:10px}
+h1{font-family:'Orbitron',sans-serif;font-size:1.4rem;letter-spacing:3px;color:#00e5ff;text-shadow:0 0 20px #00e5ff88;margin-bottom:10px}
+#app{display:flex;gap:16px;align-items:flex-start}
+canvas{border:1px solid #1a2a4a;border-radius:4px;cursor:crosshair;display:block}
+#panel{width:200px;display:flex;flex-direction:column;gap:10px;font-size:0.78rem}
+.card{background:#080f1e;border:1px solid #1a2a4a;border-radius:8px;padding:10px}
+.card h3{font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:2px;color:#00e5ff88;margin-bottom:8px;text-transform:uppercase}
+#phaseBadge{font-family:'Orbitron',sans-serif;font-size:0.7rem;padding:5px 8px;border-radius:4px;text-align:center;font-weight:700;letter-spacing:2px;transition:all 0.3s}
+.phase-setup{background:#1a2a4a;color:#00e5ff;border:1px solid #00e5ff44}
+.phase-placing{background:#1a1a00;color:#ffcc00;border:1px solid #ffcc0044}
+.phase-aim{background:#1a1000;color:#ff5722;border:1px solid #ff572244}
+.phase-running{background:#0a1a0a;color:#00ff88;border:1px solid #00ff8844}
+.phase-end{background:#1a0a1a;color:#ff44ff;border:1px solid #ff44ff44}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+.ctrl-row label{color:#8899bb;font-size:0.72rem}
+.count-ctrl{display:flex;align-items:center;gap:6px}
+.count-ctrl span{width:20px;text-align:center;color:#fff;font-weight:bold}
+.btn-sm{background:#0a1428;border:1px solid #1a3060;color:#8899bb;width:22px;height:22px;border-radius:4px;cursor:pointer;font-size:14px;line-height:1;transition:all 0.2s}
+.btn-sm:hover{border-color:#00e5ff;color:#00e5ff}
+.toggle-wrap{display:flex;align-items:center;gap:8px}
+.toggle{position:relative;width:36px;height:18px}
+.toggle input{opacity:0;width:0;height:0}
+.slider-sw{position:absolute;inset:0;background:#1a2a4a;border-radius:9px;cursor:pointer;transition:0.3s}
+.slider-sw:before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:#8899bb;border-radius:50%;transition:0.3s}
+input:checked+.slider-sw{background:#00e5ff22;border:1px solid #00e5ff}
+input:checked+.slider-sw:before{transform:translateX(18px);background:#00e5ff}
+.big-btn{width:100%;padding:8px;font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:2px;border-radius:6px;cursor:pointer;transition:all 0.2s;border:none;text-transform:uppercase}
+#placeBtn{background:linear-gradient(135deg,#ff5722,#ff8c00);color:#fff}
+#placeBtn:hover{box-shadow:0 0 15px #ff572288;transform:translateY(-1px)}
+#resetBtn{background:#080f1e;border:1px solid #1a2a4a;color:#8899bb}
+#resetBtn:hover{border-color:#ff5722;color:#ff5722}
+input[type=range]{width:100%;accent-color:#00e5ff;cursor:pointer}
+.wall-tog{flex:1;padding:4px 0;font-family:'Orbitron',sans-serif;font-size:0.55rem;letter-spacing:1px;border-radius:4px;cursor:pointer;transition:all 0.2s;background:#080f1e;border:1px solid #1a2a4a;color:#8899bb;text-transform:uppercase}
+.wall-tog-on{background:#00e5ff18;border-color:#00e5ff;color:#00e5ff}
+.wall-tog-off{background:#ff572218;border-color:#ff5722;color:#ff5722}
+#powerFill{height:8px;background:linear-gradient(90deg,#ff5722,#ff8c00);border-radius:4px;width:0%;transition:width 0.05s;box-shadow:0 0 6px #ff572266}
+#powerTrack{background:#0a1020;border:1px solid #1a2a4a;border-radius:4px;overflow:hidden;height:8px}
+.stat-row{display:flex;justify-content:space-between;padding:2px 0}
+.stat-val{color:#00e5ff;font-weight:bold}
+.legend-item{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:0.7rem;color:#8899bb}
+.dot{width:10px;height:10px;border-radius:50%}
+.dot-pos{background:#ff5722;box-shadow:0 0 6px #ff5722}
+.dot-neg{background:#00e5ff;box-shadow:0 0 6px #00e5ff}
+.dot-wall{background:#2a3a5a;border:1px solid #4a5a7a}
+#nameWrap{display:flex;flex-direction:column;gap:4px}
+#nameWrap input{background:#0a1020;border:1px solid #1a2a4a;color:#e0e8ff;padding:5px 8px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:0.75rem;width:100%}
+#nameWrap input:focus{outline:none;border-color:#00e5ff}
+.lb-row{display:flex;justify-content:space-between;padding:2px 0;font-size:0.68rem;border-bottom:1px solid #0a1428}
+.lb-row .lb-name{color:#8899bb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100px}
+.lb-row .lb-time{color:#00ff88}
+#statsCard{font-size:0.72rem}
+</style>
+</head>
+<body>
+<h1>⚡ ELECTROCHARGE</h1>
+<div id="app">
+  <canvas id="gameCanvas" width="520" height="520"></canvas>
+  <div id="panel">
+    <div class="card">
+      <div id="phaseBadge" class="phase-setup">SETUP</div>
+    </div>
+    <div class="card" id="nameCard">
+      <h3>Player</h3>
+      <div id="nameWrap">
+        <input type="text" id="playerName" placeholder="Enter name..." maxlength="16"/>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Obstacles</h3>
+      <div class="ctrl-row">
+        <label>＋ Charges</label>
+        <div class="count-ctrl">
+          <button class="btn-sm" onclick="adjCount('pos',-1)">−</button>
+          <span id="posCount">2</span>
+          <button class="btn-sm" onclick="adjCount('pos',1)">＋</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <label>－ Charges</label>
+        <div class="count-ctrl">
+          <button class="btn-sm" onclick="adjCount('neg',-1)">−</button>
+          <span id="negCount">2</span>
+          <button class="btn-sm" onclick="adjCount('neg',1)">＋</button>
+        </div>
+      </div>
+      <div class="ctrl-row" style="margin-top:8px">
+        <label>Preset Walls</label>
+        <div style="display:flex;gap:4px;flex:1;margin-left:8px">
+          <button id="wallOnBtn" class="wall-tog wall-tog-on" onclick="setPresetWalls(true)">SHOW</button>
+          <button id="wallOffBtn" class="wall-tog" onclick="setPresetWalls(false)">HIDE</button>
+        </div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px">
+        <button class="big-btn" id="wallDrawBtn" onclick="setWallDrawMode(!wallDrawMode)" style="flex:1;font-size:0.58rem;padding:6px">✏ DRAW WALL</button>
+        <button class="big-btn" onclick="clearUserWalls()" style="flex:1;font-size:0.58rem;padding:6px;border:1px solid #1a2a4a;background:#080f1e;color:#8899bb">✕ CLEAR</button>
+      </div>
+      <div style="font-size:0.63rem;color:#8899bb;margin-top:4px">Click-drag on canvas to draw walls</div>
+    </div>
+    <div class="card">
+      <h3>Power</h3>
+      <div class="ctrl-row"><label>Multiplier</label><span id="multVal" class="stat-val">1.5×</span></div>
+      <input type="range" id="powerMult" min="0.5" max="3" step="0.1" value="1.5" oninput="document.getElementById('multVal').textContent=this.value+'×'"/>
+      <div style="margin-top:6px"><label style="color:#8899bb;font-size:0.7rem">Drag Power</label></div>
+      <div id="powerTrack" style="margin-top:4px"><div id="powerFill"></div></div>
+    </div>
+    <div class="card">
+      <button class="big-btn" id="placeBtn" onclick="startPlacing()">PLACE CHARGES</button>
+      <div style="margin-top:8px"></div>
+      <button class="big-btn" id="resetBtn" onclick="fullReset()">↺ FULL RESET</button>
+    </div>
+    <div class="card" id="statsCard">
+      <h3>Stats</h3>
+      <div class="stat-row"><span>Total Games</span><span class="stat-val" id="stTotal">0</span></div>
+      <div class="stat-row"><span>Wins</span><span class="stat-val" id="stWins">0</span></div>
+      <div class="stat-row"><span>Win Rate</span><span class="stat-val" id="stRate">0%</span></div>
+      <div class="stat-row"><span>Best Time</span><span class="stat-val" id="stBest">—</span></div>
+    </div>
+    <div class="card">
+      <h3>Top 5 Fastest</h3>
+      <div id="leaderboard"><span style="color:#8899bb;font-size:0.7rem">No wins yet</span></div>
+    </div>
+    <div class="card">
+      <h3>Legend</h3>
+      <div class="legend-item"><div class="dot dot-pos"></div>＋ Repels striker</div>
+      <div class="legend-item"><div class="dot dot-neg"></div>－ Attracts striker</div>
+      <div class="legend-item"><div class="dot dot-wall"></div>Wall bounces</div>
+      <div style="margin-top:6px;color:#8899bb;font-size:0.65rem">F = K·q₁q₂/r²</div>
+    </div>
+  </div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
